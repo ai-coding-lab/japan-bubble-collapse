@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日本バブル崩壊マップ - Summary</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(69, 130, 201, 0.2), transparent 28%),
+    radial-gradient(circle at 80% 24%, rgba(255, 120, 63, 0.16), transparent 24%),
+    linear-gradient(-35deg, #020407, #08121d, #140809, #020407);
+  background-size: 300% 300%;
+  animation: gradientMove 8s ease infinite;
+  color: #eef5ff;
+}
+
+@keyframes gradientMove {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+#app {
+  position: relative;
+  width: 390px;
+  height: 844px;
+  padding: 38px 24px 30px;
+  overflow: hidden;
+}
+
+.title {
+  text-align: center;
+  opacity: 1;
+}
+
+.title h1 {
+  font-size: 31px;
+  line-height: 1.12;
+  letter-spacing: 1px;
+  text-shadow: 0 0 20px rgba(255, 162, 88, 0.28);
+}
+
+.title p {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #ffcc91;
+  letter-spacing: 3px;
+}
+
+.diagram {
+  margin-top: 24px;
+  opacity: 0;
+  transform: translateY(22px);
+  animation: fadeSlide 0.5s ease 1s forwards;
+}
+
+.desc {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #d7e5f2;
+  opacity: 0;
+  transform: translateY(16px);
+  animation: fadeSlide 0.5s ease 1.2s forwards;
+}
+
+.prompt {
+  margin-top: 24px;
+  padding: 16px 18px 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 171, 101, 0.3);
+  background: rgba(8, 13, 20, 0.56);
+}
+
+.prompt h2 {
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: #ffcc90;
+  opacity: 0;
+  animation: fadeSlide 0.4s ease 2s forwards;
+}
+
+.line {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  opacity: 0;
+}
+
+.bullet {
+  font-size: 16px;
+  color: #ff8c58;
+  line-height: 1.4;
+}
+
+.prompt-text {
+  width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  border-right: 2px solid #ff8c58;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.line:nth-of-type(1) { animation: show 0.1s linear 3s forwards; }
+.line:nth-of-type(2) { animation: show 0.1s linear 4s forwards; }
+.line:nth-of-type(3) { animation: show 0.1s linear 5s forwards; }
+
+.line:nth-of-type(1) .prompt-text { animation: typing 0.8s steps(28) 3.1s forwards; }
+.line:nth-of-type(2) .prompt-text { animation: typing 0.8s steps(28) 4.1s forwards; }
+.line:nth-of-type(3) .prompt-text { animation: typing 0.8s steps(28) 5.1s forwards; }
+
+.source {
+  margin-top: 14px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #93a3b6;
+  opacity: 0;
+  animation: fadeSlide 0.4s ease 5s forwards;
+}
+
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 191, 107, 0.6);
+  box-shadow: 0 0 12px rgba(255, 191, 107, 0.4);
+  animation: float 8s linear infinite;
+}
+
+@keyframes float {
+  0% { transform: translateY(0) scale(0.7); opacity: 0; }
+  12% { opacity: 0.85; }
+  100% { transform: translateY(-860px) scale(1.2); opacity: 0; }
+}
+
+@keyframes fadeSlide {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes show {
+  to { opacity: 1; }
+}
+
+@keyframes typing {
+  from { width: 0; }
+  to { width: 100%; border-right-color: transparent; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="title">
+    <h1>日本バブル<br>崩壊マップ</h1>
+    <p>BUBBLE PEAK TO COLLAPSE</p>
+  </div>
+
+  <div class="diagram">
+    <svg viewBox="0 0 342 260" width="100%" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0d1c30"/>
+          <stop offset="100%" stop-color="#050a10"/>
+        </linearGradient>
+        <linearGradient id="towerFront" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffd184"/>
+          <stop offset="100%" stop-color="#c96a30"/>
+        </linearGradient>
+      </defs>
+
+      <rect width="342" height="260" rx="16" fill="rgba(4,9,14,0.6)" stroke="rgba(133,180,226,0.14)"/>
+      <rect x="18" y="36" width="306" height="178" rx="12" fill="url(#sea)"/>
+
+      <path d="M88 67 L132 88 L150 112 L164 132 L188 151 L182 180 L132 174 L108 152 L84 127 L72 96 Z"
+            fill="#13283d" stroke="rgba(138,180,225,0.28)" stroke-width="1.2"/>
+      <path d="M169 168 L193 158 L208 165 L196 192 L176 192 Z"
+            fill="#13283d" stroke="rgba(138,180,225,0.28)" stroke-width="1.2"/>
+      <path d="M224 158 L240 171 L250 188 L242 199 L225 191 L215 176 Z"
+            fill="#13283d" stroke="rgba(138,180,225,0.28)" stroke-width="1.2"/>
+
+      <g filter="url(#glow)">
+        <g>
+          <polygon points="148,136 164,136 176,128 160,128" fill="#ffe1a8"/>
+          <polygon points="148,136 148,74 164,74 164,136" fill="url(#towerFront)"/>
+          <polygon points="164,136 176,128 176,66 164,74" fill="#a94b22"/>
+          <polygon points="148,74 164,74 176,66 160,66" fill="#fff0c6"/>
+          <animateTransform attributeName="transform" type="translate"
+            values="0 0;0 0;24 32;32 36;0 0"
+            keyTimes="0;0.45;0.72;0.85;1" dur="4s" repeatCount="indefinite"/>
+        </g>
+        <g>
+          <polygon points="194,150 210,150 222,142 206,142" fill="#ffe1a8"/>
+          <polygon points="194,150 194,92 210,92 210,150" fill="url(#towerFront)"/>
+          <polygon points="210,150 222,142 222,84 210,92" fill="#a94b22"/>
+          <polygon points="194,92 210,92 222,84 206,84" fill="#fff0c6"/>
+          <animateTransform attributeName="transform" type="translate"
+            values="0 0;0 0;18 26;22 30;0 0"
+            keyTimes="0;0.38;0.7;0.86;1" dur="4s" repeatCount="indefinite"/>
+        </g>
+        <g opacity="0.9">
+          <polygon points="130,158 144,158 154,151 140,151" fill="#ffe1a8"/>
+          <polygon points="130,158 130,122 144,122 144,158" fill="url(#towerFront)"/>
+          <polygon points="144,158 154,151 154,115 144,122" fill="#a94b22"/>
+          <polygon points="130,122 144,122 154,115 140,115" fill="#fff0c6"/>
+        </g>
+      </g>
+
+      <path d="M92 76 C140 92, 158 120, 196 165" fill="none" stroke="rgba(255,85,51,0.72)"
+            stroke-width="4" stroke-linecap="round" stroke-dasharray="12 10">
+        <animate attributeName="stroke-dashoffset" values="0;-44" dur="1.8s" repeatCount="indefinite"/>
+      </path>
+
+      <text x="138" y="58" fill="#ffbf7a" font-size="10" font-weight="bold">東京</text>
+      <text x="190" y="79" fill="#ff9c68" font-size="10" font-weight="bold">大阪</text>
+      <text x="76" y="86" fill="#8db7e1" font-size="10" font-weight="bold">北海道</text>
+    </svg>
+  </div>
+
+  <div class="desc">
+    2025年版の公式地価公示に残る同一標準地だけで、<br>
+    1990年平均と2025年平均の落差を崩落として見せる。
+  </div>
+
+  <div class="prompt">
+    <h2>プロンプト(要約)</h2>
+    <div class="line"><div class="bullet">•</div><div class="prompt-text">公式DBFから1990年と2025年の共通標準地だけを抽出</div></div>
+    <div class="line"><div class="bullet">•</div><div class="prompt-text">都道府県平均の円/㎡を対数スケールで高さへ変換</div></div>
+    <div class="line"><div class="bullet">•</div><div class="prompt-text">崩落順とランキングで実際の落差を短尺向けに可視化</div></div>
+    <div class="source">Data: 国土交通省 国土数値情報「地価公示」2025年版 / 比較は1990年・2025年の両方が存在する同一標準地</div>
+  </div>
+</div>
+
+<script>
+for (let i = 0; i < 22; i += 1) {
+  const particle = document.createElement('div');
+  particle.className = 'particle';
+  const size = 2 + Math.random() * 4;
+  particle.style.width = `${size}px`;
+  particle.style.height = `${size}px`;
+  particle.style.left = `${Math.random() * 100}%`;
+  particle.style.bottom = `${-30 + Math.random() * 80}px`;
+  particle.style.animationDelay = `${Math.random() * 8}s`;
+  particle.style.animationDuration = `${6 + Math.random() * 5}s`;
+  document.getElementById('app').appendChild(particle);
+}
+</script>
+</body>
+</html>

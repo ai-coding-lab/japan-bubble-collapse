@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日本バブル崩壊マップ</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #02060b;
+  --panel: rgba(7, 13, 20, 0.82);
+  --line: rgba(115, 170, 220, 0.18);
+  --text: #eef4fb;
+  --muted: #8ea8c0;
+  --accent: #ffb35c;
+  --danger: #ff5533;
+  --danger-soft: rgba(255, 85, 51, 0.28);
+  --glow: #ffd17e;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(31, 70, 110, 0.24), transparent 32%),
+    radial-gradient(circle at 78% 15%, rgba(255, 94, 35, 0.16), transparent 24%),
+    radial-gradient(circle at 50% 110%, rgba(6, 32, 62, 0.8), transparent 48%),
+    linear-gradient(180deg, #010204 0%, #050d16 42%, #010204 100%);
+  color: var(--text);
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+body::before {
+  background:
+    linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.02) 48%, transparent 100%),
+    repeating-linear-gradient(
+      180deg,
+      rgba(255,255,255,0.015) 0 2px,
+      transparent 2px 6px
+    );
+  mix-blend-mode: screen;
+  opacity: 0.25;
+}
+
+body::after {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 145, 61, 0.12), transparent 30%),
+    radial-gradient(circle at 50% 100%, rgba(80, 176, 255, 0.06), transparent 35%);
+  animation: ambientDrift 10s ease-in-out infinite;
+}
+
+@keyframes ambientDrift {
+  0%, 100% { transform: translateY(0); opacity: 0.85; }
+  50% { transform: translateY(-10px); opacity: 1; }
+}
+
+#app {
+  position: relative;
+  width: 390px;
+  height: 844px;
+  overflow: hidden;
+  border: 1px solid rgba(157, 198, 238, 0.14);
+  background:
+    linear-gradient(180deg, rgba(9, 15, 24, 0.94), rgba(4, 9, 15, 0.96)),
+    radial-gradient(circle at 50% -10%, rgba(255, 160, 76, 0.12), transparent 38%);
+  box-shadow:
+    0 40px 80px rgba(0, 0, 0, 0.55),
+    0 0 40px rgba(16, 76, 130, 0.18),
+    inset 0 0 30px rgba(255, 255, 255, 0.02);
+}
+
+.frame-noise,
+.frame-vignette,
+.frame-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.frame-grid {
+  background:
+    linear-gradient(rgba(118, 181, 243, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(118, 181, 243, 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(180deg, rgba(0,0,0,0.2), rgba(0,0,0,1) 20%, rgba(0,0,0,1) 85%, rgba(0,0,0,0.12));
+}
+
+.frame-vignette {
+  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.85);
+}
+
+.frame-noise {
+  background-image:
+    radial-gradient(circle at 25% 35%, rgba(255,255,255,0.02) 0 1px, transparent 1px),
+    radial-gradient(circle at 75% 65%, rgba(255,255,255,0.02) 0 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.35;
+}
+
+.hud {
+  position: absolute;
+  inset: 0 0 auto 0;
+  padding: 20px 18px 12px;
+  z-index: 5;
+  background: linear-gradient(180deg, rgba(5, 9, 14, 0.96), rgba(5, 9, 14, 0.54) 78%, transparent);
+}
+
+.eyebrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--muted);
+}
+
+.eyebrow .blink {
+  color: #ffca83;
+  text-shadow: 0 0 10px rgba(255, 202, 131, 0.35);
+  animation: blink 1.4s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+.title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.title-wrap h1 {
+  font-size: 30px;
+  line-height: 1.04;
+  letter-spacing: 1px;
+  font-weight: 900;
+  text-shadow: 0 0 14px rgba(255, 160, 92, 0.18);
+}
+
+.title-wrap p {
+  margin-top: 6px;
+  color: #f5cf9b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.year-chip {
+  min-width: 98px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 175, 96, 0.28);
+  border-radius: 16px;
+  background: rgba(255, 162, 73, 0.08);
+  text-align: right;
+}
+
+.year-chip .label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #f1ba71;
+}
+
+.year-chip .value {
+  margin-top: 3px;
+  font-size: 28px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+}
+
+.stage-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 176px;
+  height: 350px;
+}
+
+#stage {
+  display: block;
+  width: 390px;
+  height: 350px;
+}
+
+.impact {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 12px;
+  pointer-events: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  z-index: 4;
+}
+
+.impact-phase,
+.impact-target {
+  padding: 10px 12px;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 143, 83, 0.22);
+  background: rgba(8, 12, 18, 0.6);
+  backdrop-filter: blur(8px);
+}
+
+.impact-phase .label,
+.impact-target .label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #f2bf7f;
+}
+
+.impact-phase .value,
+.impact-target .value {
+  margin-top: 5px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.event-strip {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 10px;
+  display: grid;
+  grid-template-columns: 68px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 173, 96, 0.18);
+  background: linear-gradient(180deg, rgba(8, 12, 18, 0.82), rgba(8, 12, 18, 0.64));
+  backdrop-filter: blur(10px);
+  z-index: 4;
+}
+
+.event-year {
+  text-align: center;
+  color: #ffd9aa;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-copy .label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #f0ba79;
+}
+
+.event-copy .text {
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #eff5fb;
+}
+
+.lower {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 536px;
+  bottom: 0;
+  padding: 10px 14px 14px;
+  display: grid;
+  gap: 8px;
+  z-index: 5;
+  background: linear-gradient(180deg, transparent, rgba(2, 5, 9, 0.9) 12%, rgba(2, 5, 9, 0.98));
+}
+
+.story-card,
+.ranking-card {
+  border-radius: 20px;
+  background: rgba(7, 13, 21, 0.84);
+  border: 1px solid rgba(125, 171, 219, 0.12);
+  backdrop-filter: blur(10px);
+}
+
+.story-card {
+  padding: 13px 15px 14px;
+}
+
+.story-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.story-head span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #7f9ab4;
+}
+
+.story-head strong {
+  font-size: 12px;
+  color: #ffce8b;
+}
+
+#story-text {
+  margin-top: 8px;
+  font-size: 19px;
+  line-height: 1.36;
+  font-weight: 800;
+}
+
+#story-caption {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #90a9bf;
+}
+
+.ranking-card {
+  padding: 12px 14px 10px;
+}
+
+.step-card {
+  padding: 10px 14px 12px;
+  border-radius: 18px;
+  background: rgba(7, 13, 21, 0.84);
+  border: 1px solid rgba(125, 171, 219, 0.12);
+  backdrop-filter: blur(10px);
+}
+
+.step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.step-head span {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #d9e7f3;
+}
+
+.step-head p {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #8ca6bc;
+}
+
+.step-list {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.step-btn {
+  border: 1px solid rgba(126, 171, 217, 0.16);
+  border-radius: 14px;
+  padding: 9px 0;
+  background: rgba(255, 255, 255, 0.03);
+  color: #c7d8ea;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.step-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 182, 104, 0.4);
+}
+
+.step-btn.active {
+  border-color: rgba(255, 181, 98, 0.52);
+  background: linear-gradient(180deg, rgba(255, 165, 90, 0.22), rgba(255, 101, 54, 0.08));
+  color: #ffe2bb;
+  box-shadow: 0 0 18px rgba(255, 138, 68, 0.12);
+}
+
+.ranking-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.ranking-head h2 {
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: #d9e7f3;
+}
+
+.ranking-head p {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #8ca6bc;
+}
+
+#ranking {
+  display: grid;
+  gap: 8px;
+}
+
+.rank-row {
+  display: grid;
+  grid-template-columns: 62px 1fr 74px;
+  align-items: center;
+  gap: 10px;
+}
+
+.rank-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #edf5ff;
+}
+
+.rank-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255,255,255,0.06);
+}
+
+.rank-fill,
+.rank-current {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.rank-fill {
+  background: linear-gradient(90deg, rgba(255, 143, 84, 0.25), rgba(255, 188, 102, 0.8));
+  box-shadow: 0 0 14px rgba(255, 159, 69, 0.24);
+}
+
+.rank-current {
+  background: linear-gradient(90deg, rgba(92, 165, 255, 0.7), rgba(166, 219, 255, 0.9));
+  box-shadow: 0 0 10px rgba(100, 180, 255, 0.28);
+}
+
+.rank-value {
+  text-align: right;
+  font-size: 11px;
+  color: #c0d3e6;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-row.active .rank-name,
+.rank-row.active .rank-value {
+  color: #ffd599;
+}
+
+.rank-row.active .rank-track {
+  outline: 1px solid rgba(255, 169, 86, 0.35);
+}
+
+#replay {
+  width: 100%;
+  margin-top: 10px;
+  border: 1px solid rgba(255, 173, 100, 0.26);
+  border-radius: 18px;
+  padding: 14px 16px;
+  background: linear-gradient(180deg, rgba(255, 156, 82, 0.18), rgba(255, 101, 54, 0.08));
+  color: #ffe6bf;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+#replay:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px rgba(255, 128, 65, 0.14);
+}
+
+#replay:active {
+  transform: translateY(0);
+}
+
+#loading,
+#error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  z-index: 20;
+  background: rgba(2, 6, 11, 0.88);
+}
+
+#loading p,
+#error p {
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+#error { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="frame-grid"></div>
+  <div class="frame-noise"></div>
+  <div class="frame-vignette"></div>
+
+  <div class="hud">
+    <div class="eyebrow">
+      <span>BUBBLE COLLAPSE MONITOR</span>
+      <span class="blink">REPLAY LOOP</span>
+    </div>
+    <div class="title-row">
+      <div class="title-wrap">
+        <h1>日本バブル<br>崩壊マップ</h1>
+        <p>公式地価公示の同一標準地で、1990→1992→1997→2008→2011→2025 を追う。</p>
+      </div>
+      <div class="year-chip">
+        <div class="label">YEAR</div>
+        <div class="value" id="year-value">1986</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="stage" width="390" height="350"></canvas>
+    <div class="impact">
+      <div class="impact-phase">
+        <div class="label">PHASE</div>
+        <div class="value" id="phase-value">積み上げ中</div>
+      </div>
+      <div class="impact-target">
+        <div class="label">FRONT</div>
+        <div class="value" id="front-value">北海道</div>
+      </div>
+    </div>
+    <div class="event-strip">
+      <div class="event-year" id="event-year">1990</div>
+      <div class="event-copy">
+        <div class="label" id="event-label">BUBBLE PEAK</div>
+        <div class="text" id="event-text">バブル期ピーク。同じ標準地の天井を基準に崩落を追う。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lower">
+    <div class="story-card">
+      <div class="story-head">
+        <span>VISUAL SCRIPT</span>
+        <strong id="story-strong">REAL DATA</strong>
+      </div>
+      <div id="story-text">同じ標準地だけで、1990年の高さを積み上げる。</div>
+      <div id="story-caption">国土交通省の地価公示で継続比較できる同一標準地だけを使い、バブル崩壊からリーマン、震災、現在地までを都道府県平均で追っている。</div>
+    </div>
+
+    <div class="ranking-card">
+      <div class="ranking-head">
+        <h2>BIGGEST AVG PRICE DROP</h2>
+        <p id="ranking-period">1990 → 2025</p>
+      </div>
+      <div id="ranking"></div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-head">
+        <span>YEAR SNAPSHOT</span>
+        <p id="mode-label">AUTO LOOP</p>
+      </div>
+      <div class="step-list" id="year-steps"></div>
+    </div>
+
+    <button id="replay" type="button">REPLAY COLLAPSE</button>
+  </div>
+
+  <div id="loading"><p>公式地価公示データを読み込んでいます…</p></div>
+  <div id="error"><p>データの読み込みに失敗しました。</p></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const WIDTH = 390;
+  const HEIGHT = 350;
+  const MAP_TOP = 74;
+  const MAP_BOTTOM = 292;
+  const MAP_LEFT = 24;
+  const MAP_RIGHT = 330;
+  const CYCLE_MS = 19400;
+  const FRAME_INTERVAL = 1000 / 30;
+  const YEAR_SEQUENCE = [1990, 1992, 1997, 2008, 2011, 2025];
+  const YEAR_TRANSITIONS = [
+    { from: 1990, to: 1992, start: 3200, duration: 1900 },
+    { from: 1992, to: 1997, start: 5800, duration: 1800 },
+    { from: 1997, to: 2008, start: 8250, duration: 2150 },
+    { from: 2008, to: 2011, start: 11100, duration: 1650 },
+    { from: 2011, to: 2025, start: 13600, duration: 2500 }
+  ];
+  const EVENT_META = {
+    1990: {
+      phase: '1990 ピーク',
+      label: 'BUBBLE PEAK',
+      eventText: 'バブル期ピーク。同じ標準地の天井をここから比較する。',
+      storyText: '同じ標準地だけで、1990年の高さを積み上げる。',
+      storyCaption: 'バブルの天井に揃えたあと、崩落がどこから、どの順で広がったかを見る。'
+    },
+    1992: {
+      phase: '1992 崩落初動',
+      label: 'POST-BUBBLE',
+      eventText: '総量規制と地価税の余波で、下落が一気に可視化される。',
+      storyText: '1990年から1992年へ。最初の崩落が首都圏から近畿へ走る。',
+      storyCaption: 'この段階で、バーの高さが一斉に削れ始める。'
+    },
+    1997: {
+      phase: '1997 金融危機',
+      label: 'BANKING CRISIS',
+      eventText: '金融不安と企業破綻が重なり、不動産市場の重さが続く。',
+      storyText: '1992年から1997年へ。崩落は急停止せず、金融危機でさらに沈む。',
+      storyCaption: '山一證券や拓銀破綻の時代感を、残高の細りで見せる。'
+    },
+    2008: {
+      phase: '2008 リーマン',
+      label: 'LEHMAN SHOCK',
+      eventText: 'リーマンショックで、都市部の戻りかけた地価も押し戻される。',
+      storyText: '1997年から2008年へ。戻りの芽が出た後に、世界金融危機が重なる。',
+      storyCaption: '派手なフラッシュは、この二度目のショックを強調する。'
+    },
+    2011: {
+      phase: '2011 震災',
+      label: 'EARTHQUAKE',
+      eventText: '東日本大震災。東北は局地的に揺れ、全国では低位圏が続く。',
+      storyText: '2008年から2011年へ。震災直後の重さが、全国の低い水準に残る。',
+      storyCaption: '宮城や福島だけでなく、全国の戻り切らなさもここで確認できる。'
+    },
+    2025: {
+      phase: '2025 現在地',
+      label: 'CURRENT LEVEL',
+      eventText: '都市圏は戻り、地方との差を残したまま2025年へ到達する。',
+      storyText: '2011年から2025年へ。残るのは、戻った都市圏と戻らない地方の差。',
+      storyCaption: '最後に見えている高さが、2025年時点の公式地価公示ベースの現在地。'
+    }
+  };
+  const FIRST_SHOCK_ZONE = new Set(['東京都', '神奈川県', '埼玉県', '千葉県']);
+  const SECOND_SHOCK_ZONE = new Set(['大阪府', '京都府', '兵庫県', '愛知県', '奈良県']);
+  const HUB_SHOCK_ZONE = new Set(['北海道', '宮城県', '静岡県', '広島県', '福岡県', '沖縄県']);
+
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const loadingEl = document.getElementById('loading');
+  const errorEl = document.getElementById('error');
+  const replayBtn = document.getElementById('replay');
+
+  const ui = {
+    year: document.getElementById('year-value'),
+    phase: document.getElementById('phase-value'),
+    front: document.getElementById('front-value'),
+    eventYear: document.getElementById('event-year'),
+    eventLabel: document.getElementById('event-label'),
+    eventText: document.getElementById('event-text'),
+    storyStrong: document.getElementById('story-strong'),
+    storyText: document.getElementById('story-text'),
+    storyCaption: document.getElementById('story-caption'),
+    ranking: document.getElementById('ranking'),
+    rankingPeriod: document.getElementById('ranking-period'),
+    yearSteps: document.getElementById('year-steps'),
+    modeLabel: document.getElementById('mode-label')
+  };
+
+  const params = new URLSearchParams(window.location.search);
+  const initialYear = Number(params.get('year'));
+  const hasInitialYear = YEAR_SEQUENCE.includes(initialYear);
+
+  const state = {
+    prefectures: [],
+    rankingRows: [],
+    particles: [],
+    cycleOrigin: performance.now(),
+    lastCycleTime: 0,
+    started: false,
+    heightScale: null,
+    totalMatchedSites: 0,
+    lastRenderAt: 0,
+    baseLayer: null,
+    activeYear: 1990,
+    mode: hasInitialYear ? 'manual' : 'auto',
+    manualYear: hasInitialYear ? initialYear : null
+  };
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invlerp = (a, b, value) => (value - a) / (b - a || 1);
+  const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+  const smoothstep = (edge0, edge1, value) => {
+    const t = clamp((value - edge0) / (edge1 - edge0 || 1), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+
+  function formatWan(value) {
+    if (value >= 10000) {
+      const wan = value / 10000;
+      return `${wan.toFixed(wan >= 100 ? 0 : 1)}万`;
+    }
+    return value.toLocaleString('ja-JP');
+  }
+
+  function shortName(name) {
+    return name.replace(/[都道府県]$/, '');
+  }
+
+  function getCollapseTier(name) {
+    if (FIRST_SHOCK_ZONE.has(name)) return 0;
+    if (SECOND_SHOCK_ZONE.has(name)) return 1;
+    if (HUB_SHOCK_ZONE.has(name)) return 2;
+    return 3;
+  }
+
+  function getEventMeta(year) {
+    return EVENT_META[year] || {
+      phase: `${year} 水準`,
+      label: 'YEAR SNAPSHOT',
+      eventText: `${year}年時点の水準。`,
+      storyText: `${year}年の高さを固定表示する。`,
+      storyCaption: `${year}年の地価公示平均。`
+    };
+  }
+
+  function getFeatureName(feature) {
+    return feature.properties.nam_ja || feature.properties.name || '';
+  }
+
+  function projectPoint(lon, lat, bounds) {
+    const usableWidth = MAP_RIGHT - MAP_LEFT;
+    const usableHeight = MAP_BOTTOM - MAP_TOP;
+    const scale = Math.min(
+      usableWidth / (bounds.maxLon - bounds.minLon || 1),
+      usableHeight / (bounds.maxLat - bounds.minLat || 1)
+    );
+    const offsetX = MAP_LEFT + (usableWidth - (bounds.maxLon - bounds.minLon) * scale) / 2;
+    const offsetY = MAP_TOP + (usableHeight - (bounds.maxLat - bounds.minLat) * scale) / 2;
+    return {
+      x: offsetX + (lon - bounds.minLon) * scale,
+      y: offsetY + (bounds.maxLat - lat) * scale
+    };
+  }
+
+  function getBounds(features) {
+    let minLon = Infinity;
+    let maxLon = -Infinity;
+    let minLat = Infinity;
+    let maxLat = -Infinity;
+
+    features.forEach((feature) => {
+      traverseCoordinates(feature.geometry.coordinates, (lon, lat) => {
+        if (lon < minLon) minLon = lon;
+        if (lon > maxLon) maxLon = lon;
+        if (lat < minLat) minLat = lat;
+        if (lat > maxLat) maxLat = lat;
+      });
+    });
+
+    return { minLon, maxLon, minLat, maxLat };
+  }
+
+  function traverseCoordinates(node, callback) {
+    if (typeof node[0] === 'number') {
+      callback(node[0], node[1]);
+      return;
+    }
+    node.forEach((child) => traverseCoordinates(child, callback));
+  }
+
+  function projectGeometry(geometry, bounds) {
+    if (geometry.type === 'Polygon') {
+      return [geometry.coordinates.map((ring) => ring.map(([lon, lat]) => projectPoint(lon, lat, bounds)))];
+    }
+    if (geometry.type === 'MultiPolygon') {
+      return geometry.coordinates.map((polygon) => polygon.map((ring) => ring.map(([lon, lat]) => projectPoint(lon, lat, bounds))));
+    }
+    return [];
+  }
+
+  function polygonArea(points) {
+    let area = 0;
+    for (let i = 0; i < points.length; i += 1) {
+      const p = points[i];
+      const q = points[(i + 1) % points.length];
+      area += p.x * q.y - q.x * p.y;
+    }
+    return area / 2;
+  }
+
+  function polygonCentroid(points) {
+    const area = polygonArea(points);
+    if (Math.abs(area) < 1e-6) {
+      const sum = points.reduce((acc, point) => ({ x: acc.x + point.x, y: acc.y + point.y }), { x: 0, y: 0 });
+      return { x: sum.x / points.length, y: sum.y / points.length };
+    }
+
+    let cx = 0;
+    let cy = 0;
+    for (let i = 0; i < points.length; i += 1) {
+      const p = points[i];
+      const q = points[(i + 1) % points.length];
+      const cross = p.x * q.y - q.x * p.y;
+      cx += (p.x + q.x) * cross;
+      cy += (p.y + q.y) * cross;
+    }
+    return {
+      x: cx / (6 * area),
+      y: cy / (6 * area)
+    };
+  }
+
+  function getLargestOuterRing(polygons) {
+    let largest = null;
+    let largestArea = 0;
+    polygons.forEach((polygon) => {
+      const ring = polygon[0];
+      const area = Math.abs(polygonArea(ring));
+      if (area > largestArea) {
+        largestArea = area;
+        largest = ring;
+      }
+    });
+    return largest || polygons[0][0];
+  }
+
+  function buildPrefectures(geojson, bubbleData) {
+    const dataMap = new Map(bubbleData.map((item) => [item.name, item]));
+    const features = geojson.features.filter((feature) => dataMap.has(getFeatureName(feature)));
+    const bounds = getBounds(features);
+    const allLogs = bubbleData.flatMap((item) => YEAR_SEQUENCE.map((year) => item[`avgLog${year}`]));
+    const maxLog = Math.max(...allLogs);
+    const minLog = Math.min(...allLogs);
+    const scaleLogToHeight = (value) => 18 + ((value - minLog) / (maxLog - minLog || 1)) * 108;
+    const peakMax = Math.max(...bubbleData.map((item) => item.avgLog1990));
+    state.heightScale = { minLog, maxLog, scaleLogToHeight };
+    state.totalMatchedSites = bubbleData.reduce((sum, item) => sum + item.matchedSiteCount, 0);
+
+    return features.map((feature) => {
+      const metric = dataMap.get(getFeatureName(feature));
+      const polygons = projectGeometry(feature.geometry, bounds);
+      const outerRing = getLargestOuterRing(polygons);
+      const centroid = polygonCentroid(outerRing);
+      const peakNorm = metric.avgLog1990 / peakMax;
+      const southness = clamp(invlerp(MAP_TOP, MAP_BOTTOM, centroid.y), 0, 1);
+      const yearHeights = Object.fromEntries(YEAR_SEQUENCE.map((year) => [year, scaleLogToHeight(metric[`avgLog${year}`])]));
+      const yearValues = Object.fromEntries(YEAR_SEQUENCE.map((year) => [year, metric[`avg${year}`]]));
+      const width = clamp(2 + peakNorm * 4.8, 3, 6.6);
+      const depth = clamp(width * 0.56, 2.4, 4.8);
+      const stageDelay = southness * 0.12 + peakNorm * 0.18;
+      const collapseTier = getCollapseTier(metric.name);
+      const shockDelay = collapseTier * 0.16 + southness * 0.08 + (1 - peakNorm) * 0.04;
+      return {
+        id: metric.id,
+        name: metric.name,
+        label: shortName(metric.name),
+        polygons,
+        centroid,
+        peakHeight: yearHeights[1990],
+        currentHeight: yearHeights[2025],
+        yearHeights,
+        yearValues,
+        avg1990: metric.avg1990,
+        avg2025: metric.avg2025,
+        max1990: metric.max1990,
+        max2025: metric.max2025,
+        matchedSiteCount: metric.matchedSiteCount,
+        dropPct: metric.dropPct,
+        dropAbs: metric.avg1990 - metric.avg2025,
+        avgLog1990: metric.avgLog1990,
+        avgLog2025: metric.avgLog2025,
+        stageDelay,
+        shockDelay,
+        collapseTier,
+        collapseBias: 0.7 + (metric.dropPct / 100) * 0.9,
+        width,
+        depth,
+        peakNorm,
+        lastStageKey: 'build',
+        lastStageProgress: 0
+      };
+    });
+  }
+
+  function drawPathOn(targetCtx, polygons) {
+    targetCtx.beginPath();
+    polygons.forEach((polygon) => {
+      polygon.forEach((ring) => {
+        ring.forEach((point, index) => {
+          if (index === 0) targetCtx.moveTo(point.x, point.y);
+          else targetCtx.lineTo(point.x, point.y);
+        });
+        targetCtx.closePath();
+      });
+    });
+  }
+
+  function renderBaseLayer(prefectures) {
+    const baseCanvas = document.createElement('canvas');
+    baseCanvas.width = WIDTH;
+    baseCanvas.height = HEIGHT;
+    const baseCtx = baseCanvas.getContext('2d');
+
+    const sky = baseCtx.createLinearGradient(0, 0, 0, HEIGHT);
+    sky.addColorStop(0, '#06111c');
+    sky.addColorStop(0.48, '#0a1d30');
+    sky.addColorStop(0.49, 'rgba(140, 187, 237, 0.18)');
+    sky.addColorStop(0.5, '#0d1c2c');
+    sky.addColorStop(1, '#04080e');
+    baseCtx.fillStyle = sky;
+    baseCtx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    baseCtx.save();
+    baseCtx.strokeStyle = 'rgba(116, 173, 226, 0.08)';
+    baseCtx.lineWidth = 1;
+    for (let i = 0; i < 8; i += 1) {
+      const y = 206 + i * 16;
+      baseCtx.beginPath();
+      baseCtx.moveTo(18, y);
+      baseCtx.lineTo(WIDTH - 18, y);
+      baseCtx.stroke();
+    }
+    for (let i = 0; i < 7; i += 1) {
+      const x = 34 + i * 44;
+      baseCtx.beginPath();
+      baseCtx.moveTo(x, 206);
+      baseCtx.lineTo(x + 18, HEIGHT);
+      baseCtx.stroke();
+    }
+    baseCtx.restore();
+
+    prefectures.forEach((prefecture) => {
+      drawPathOn(baseCtx, prefecture.polygons);
+      baseCtx.save();
+      baseCtx.shadowBlur = 8;
+      baseCtx.shadowColor = 'rgba(96, 168, 242, 0.08)';
+      baseCtx.fillStyle = 'rgba(22, 46, 74, 0.94)';
+      baseCtx.fill('evenodd');
+      baseCtx.restore();
+      baseCtx.strokeStyle = 'rgba(130, 182, 232, 0.34)';
+      baseCtx.lineWidth = 1;
+      baseCtx.stroke();
+    });
+
+    return baseCanvas;
+  }
+
+  function buildRanking(prefectures) {
+    const top = [...prefectures]
+      .sort((a, b) => b.dropAbs - a.dropAbs)
+      .slice(0, 7);
+
+    ui.ranking.innerHTML = '';
+    state.rankingRows = top.map((prefecture) => {
+      const row = document.createElement('div');
+      row.className = 'rank-row';
+      row.innerHTML = `
+        <div class="rank-name">${prefecture.label}</div>
+        <div class="rank-track">
+          <div class="rank-fill" style="width: 0%"></div>
+          <div class="rank-current" style="width: 0%"></div>
+        </div>
+        <div class="rank-value">${formatWan(prefecture.avg1990)}→${formatWan(prefecture.avg2025)}</div>
+      `;
+      ui.ranking.appendChild(row);
+      return {
+        prefecture,
+        row,
+        fill: row.querySelector('.rank-fill'),
+        current: row.querySelector('.rank-current'),
+        value: row.querySelector('.rank-value')
+      };
+    });
+  }
+
+  function resetCycle() {
+    state.particles = [];
+    state.prefectures.forEach((prefecture) => {
+      prefecture.lastStageKey = 'build';
+      prefecture.lastStageProgress = 0;
+    });
+  }
+
+  function buildStepButtons() {
+    ui.yearSteps.innerHTML = '';
+    YEAR_SEQUENCE.forEach((year) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'step-btn';
+      button.dataset.year = String(year);
+      button.textContent = String(year);
+      button.addEventListener('click', () => setManualYear(year));
+      ui.yearSteps.appendChild(button);
+    });
+    updateStepButtons();
+  }
+
+  function updateStepButtons() {
+    ui.modeLabel.textContent = state.mode === 'manual' ? 'FIXED VIEW' : 'AUTO LOOP';
+    ui.yearSteps.querySelectorAll('.step-btn').forEach((button) => {
+      const year = Number(button.dataset.year);
+      button.classList.toggle('active', year === state.activeYear);
+    });
+    replayBtn.textContent = state.mode === 'manual' ? 'BACK TO AUTO LOOP' : 'REPLAY COLLAPSE';
+  }
+
+  function setManualYear(year) {
+    state.mode = 'manual';
+    state.manualYear = year;
+    state.activeYear = year;
+    resetCycle();
+    updateStepButtons();
+  }
+
+  function setAutoReplay() {
+    state.mode = 'auto';
+    state.manualYear = null;
+    state.activeYear = 1990;
+    state.cycleOrigin = performance.now();
+    state.lastCycleTime = 0;
+    resetCycle();
+    updateStepButtons();
+  }
+
+  function getTimeline(time) {
+    const growth = clamp(time / 2600, 0, 1);
+    const loopFade = clamp((time - 18200) / 900, 0, 1);
+    const activeTransition = YEAR_TRANSITIONS.find((transition) => time >= transition.start && time < transition.start + transition.duration);
+
+    let year = 1990;
+    let phase = getEventMeta(1990).phase;
+    let strong = 'REAL DATA';
+    let text = getEventMeta(1990).storyText;
+    let caption = getEventMeta(1990).storyCaption;
+    let stageKey = 'build';
+    let stageProgress = growth;
+    let fromYear = 1990;
+    let toYear = 1990;
+    let crack = clamp((time - 3000) / 1200, 0, 1);
+    let shock = 0;
+    let flash = 0;
+    let glitch = 0;
+    let eventLabel = getEventMeta(1990).label;
+    let eventText = getEventMeta(1990).eventText;
+
+    if (activeTransition) {
+      const progress = easeInOutCubic(clamp((time - activeTransition.start) / activeTransition.duration, 0, 1));
+      const event = getEventMeta(activeTransition.to);
+      year = activeTransition.to;
+      phase = event.phase;
+      strong = 'YEAR STEP';
+      stageKey = `${activeTransition.from}-${activeTransition.to}`;
+      stageProgress = progress;
+      fromYear = activeTransition.from;
+      toYear = activeTransition.to;
+      eventLabel = event.label;
+      eventText = event.eventText;
+      crack = activeTransition.to === 1992 ? 1 : activeTransition.to === 2008 ? 0.75 : 0.42;
+      if (activeTransition.to === 1992) {
+        shock = clamp((time - activeTransition.start) / 850, 0, 1);
+        flash = Math.max(0, 1 - Math.abs(progress - 0.08) / 0.11);
+        glitch = Math.max(0, 1 - Math.abs(progress - 0.18) / 0.18);
+        text = event.storyText;
+        caption = '首都圏のショックが先に走り、全国へ時間差で波及する。';
+      } else if (activeTransition.to === 1997) {
+        shock = progress * 0.32;
+        text = event.storyText;
+        caption = event.storyCaption;
+      } else if (activeTransition.to === 2008) {
+        shock = clamp(progress * 1.25, 0, 1);
+        flash = Math.max(0, 1 - Math.abs(progress - 0.12) / 0.18) * 0.65;
+        glitch = Math.max(0, 1 - Math.abs(progress - 0.16) / 0.22) * 0.7;
+        text = event.storyText;
+        caption = event.storyCaption;
+      } else if (activeTransition.to === 2011) {
+        shock = progress * 0.24;
+        text = event.storyText;
+        caption = event.storyCaption;
+      } else {
+        shock = progress * 0.1;
+        text = event.storyText;
+        caption = event.storyCaption;
+      }
+    } else if (time >= 2600) {
+      const completed = [...YEAR_TRANSITIONS].filter((transition) => time >= transition.start + transition.duration).pop();
+      if (completed) {
+        const event = getEventMeta(completed.to);
+        year = completed.to;
+        phase = event.phase;
+        strong = event.label;
+        text = event.storyText;
+        caption = completed.to === 2025
+          ? '最後の一言が終わると、また1990年の高さから見直せる。'
+          : event.storyCaption;
+        fromYear = completed.to;
+        toYear = completed.to;
+        stageKey = `hold-${completed.to}`;
+        stageProgress = 1;
+        eventLabel = event.label;
+        eventText = event.eventText;
+      }
+    }
+
+    return {
+      growth,
+      crack,
+      loopFade,
+      year,
+      phase,
+      strong,
+      text,
+      caption,
+      stageKey,
+      stageProgress,
+      fromYear,
+      toYear,
+      shock,
+      flash,
+      glitch,
+      eventLabel,
+      eventText
+    };
+  }
+
+  function getManualTimeline(year) {
+    const event = getEventMeta(year);
+    return {
+      growth: 1,
+      crack: year === 1992 ? 1 : year === 2008 ? 0.7 : 0.24,
+      loopFade: 0,
+      shock: 0,
+      flash: 0,
+      glitch: 0,
+      year,
+      phase: event.phase,
+      strong: 'YEAR SNAPSHOT',
+      text: event.storyText,
+      caption: event.storyCaption,
+      stageKey: `hold-${year}`,
+      stageProgress: 1,
+      fromYear: year,
+      toYear: year,
+      manual: true,
+      eventLabel: event.label,
+      eventText: event.eventText
+    };
+  }
+
+  function getTowerState(prefecture, timeline) {
+    if (timeline.stageKey === 'build') {
+      const height = prefecture.yearHeights[1990] * easeInOutCubic(timeline.growth);
+      return {
+        height,
+        sink: 0,
+        fall: 0,
+        crackPulse: timeline.crack * 0.5,
+        stageProgress: timeline.growth,
+        shrinking: false,
+        stageKey: timeline.stageKey,
+        burstWeight: 0
+      };
+    }
+
+    const fromHeight = prefecture.yearHeights[timeline.fromYear];
+    const toHeight = prefecture.yearHeights[timeline.toYear];
+    const isMajorShock = timeline.toYear === 1992 || timeline.toYear === 2008;
+    const startDelay = isMajorShock ? prefecture.shockDelay : prefecture.stageDelay;
+    const spread = timeline.toYear === 1992 ? 0.3 : isMajorShock ? 0.34 : 0.52;
+    const localProgress = smoothstep(startDelay, Math.min(1, startDelay + spread), timeline.stageProgress);
+    const height = lerp(fromHeight, toHeight, localProgress);
+    const shrinking = toHeight < fromHeight;
+    const normalizedDrop = shrinking ? clamp((fromHeight - height) / Math.max(1, fromHeight - toHeight), 0, 1) : 0;
+    const sink = shrinking ? normalizedDrop * (timeline.toYear === 1992 ? (2.2 + prefecture.peakNorm * 2.8) : isMajorShock ? (1.6 + prefecture.peakNorm * 2.1) : (0.8 + prefecture.peakNorm * 1.2)) : 0;
+    const crackPulse = timeline.crack * (1 - localProgress) * (isMajorShock ? 1.2 : 0.75);
+    const burstWeight = shrinking ? (timeline.toYear === 1992 ? 1.4 : isMajorShock ? 1.05 : 0.55) * (0.62 + prefecture.peakNorm * 0.72) : 0;
+    return {
+      height,
+      sink,
+      fall: normalizedDrop,
+      crackPulse,
+      stageProgress: localProgress,
+      shrinking,
+      stageKey: timeline.stageKey,
+      burstWeight
+    };
+  }
+
+  function drawBackground(time) {
+    ctx.clearRect(0, 0, WIDTH, HEIGHT);
+    if (state.baseLayer) {
+      ctx.drawImage(state.baseLayer, 0, 0);
+    }
+
+    const sweepX = lerp(-80, WIDTH + 80, (time % 6000) / 6000);
+    const sweep = ctx.createLinearGradient(sweepX - 50, 0, sweepX + 50, 0);
+    sweep.addColorStop(0, 'rgba(255,255,255,0)');
+    sweep.addColorStop(0.5, 'rgba(255,255,255,0.035)');
+    sweep.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sweep;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  }
+
+  function drawCrackOverlay(timeline) {
+    if (timeline.crack > 0.04) {
+      const crackX = lerp(-40, WIDTH + 140, Math.min(1, timeline.crack * 1.15));
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const gradient = ctx.createLinearGradient(crackX - 60, 0, crackX + 10, HEIGHT);
+      gradient.addColorStop(0, 'rgba(255, 86, 48, 0)');
+      gradient.addColorStop(0.4, 'rgba(255, 86, 48, 0.18)');
+      gradient.addColorStop(0.7, 'rgba(255, 209, 126, 0.30)');
+      gradient.addColorStop(1, 'rgba(255, 86, 48, 0)');
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(crackX, MAP_TOP + 10);
+      ctx.lineTo(crackX - 36, 106);
+      ctx.lineTo(crackX - 12, 162);
+      ctx.lineTo(crackX - 44, 226);
+      ctx.lineTo(crackX - 18, MAP_BOTTOM + 8);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawShockwave(timeline) {
+    if (!state.shockOrigin || timeline.shock <= 0.02) return;
+    const radius = lerp(18, 280, easeOutCubic(timeline.shock));
+    const pulse = 1 - timeline.shock;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+
+    const glow = ctx.createRadialGradient(
+      state.shockOrigin.x,
+      state.shockOrigin.y,
+      0,
+      state.shockOrigin.x,
+      state.shockOrigin.y,
+      radius * 1.2
+    );
+    glow.addColorStop(0, `rgba(255, 230, 180, ${0.22 * pulse})`);
+    glow.addColorStop(0.25, `rgba(255, 120, 74, ${0.18 * pulse})`);
+    glow.addColorStop(1, 'rgba(255, 120, 74, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(state.shockOrigin.x, state.shockOrigin.y, radius * 1.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.lineWidth = 4 + pulse * 10;
+    ctx.strokeStyle = `rgba(255, 186, 124, ${0.18 + pulse * 0.26})`;
+    ctx.beginPath();
+    ctx.arc(state.shockOrigin.x, state.shockOrigin.y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = `rgba(255, 245, 226, ${0.12 + pulse * 0.18})`;
+    ctx.beginPath();
+    ctx.arc(state.shockOrigin.x, state.shockOrigin.y, radius * 0.82, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawScreenFlash(timeline) {
+    if (timeline.flash > 0.01) {
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 244, 228, ${timeline.flash * 0.2})`;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      ctx.restore();
+    }
+
+    if (timeline.glitch > 0.02) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 5; i += 1) {
+        const y = 36 + i * 52 + ((i % 2) * 9);
+        const offset = (i % 2 === 0 ? -1 : 1) * timeline.glitch * (7 + i * 2);
+        ctx.fillStyle = `rgba(255, ${120 + i * 12}, 92, ${0.05 + timeline.glitch * 0.08})`;
+        ctx.fillRect(offset, y, WIDTH, 10 + i * 2);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawTower(prefecture, local) {
+    const x = prefecture.centroid.x;
+    const y = prefecture.centroid.y;
+    const w = prefecture.width;
+    const h = Math.max(4, local.height);
+    const depthX = prefecture.depth * 0.64;
+    const depthY = -prefecture.depth * 0.3;
+    const gold = Math.round(150 + prefecture.peakNorm * 80);
+    const ember = Math.round(80 + prefecture.peakNorm * 100);
+    const crack = local.fall;
+
+    ctx.save();
+    ctx.globalAlpha = 0.12 + (1 - crack) * 0.12;
+    ctx.fillStyle = `rgba(20, 18, 18, 0.4)`;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 5, 10 + prefecture.peakNorm * 15, 3 + prefecture.peakNorm * 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    if (local.sink > 0.25) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const glowY = y + 3 + local.sink * 0.55;
+      const molten = ctx.createRadialGradient(x, glowY, 1, x, glowY, 12 + prefecture.peakNorm * 12);
+      molten.addColorStop(0, `rgba(255, 144, 84, ${0.16 + crack * 0.14})`);
+      molten.addColorStop(0.55, `rgba(255, 92, 48, ${0.08 + crack * 0.1})`);
+      molten.addColorStop(1, 'rgba(255, 92, 48, 0)');
+      ctx.fillStyle = molten;
+      ctx.beginPath();
+      ctx.ellipse(x, glowY + 1, 7 + prefecture.peakNorm * 10, 3.6 + prefecture.peakNorm * 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const topY = y - h;
+    const topFaceY = topY + depthY;
+    const frontGradient = ctx.createLinearGradient(x, topY, x, y);
+    frontGradient.addColorStop(0, `rgba(${255 - crack * 36}, ${210 - crack * 64}, ${132 - crack * 38}, 0.96)`);
+    frontGradient.addColorStop(0.42, `rgba(${gold}, ${118 + ember * 0.22}, ${58 + ember * 0.16}, 0.95)`);
+    frontGradient.addColorStop(1, `rgba(${gold - 24}, ${78 + ember * 0.14}, ${30 + ember * 0.08}, 0.90)`);
+
+    const sideGradient = ctx.createLinearGradient(x + w / 2, topY, x + w / 2 + depthX, y + depthY);
+    sideGradient.addColorStop(0, `rgba(${gold - 22}, ${90 + ember * 0.12}, ${44 + ember * 0.08}, 0.90)`);
+    sideGradient.addColorStop(1, `rgba(${gold - 48}, ${58 + ember * 0.08}, ${26 + ember * 0.06}, 0.80)`);
+
+    const topGradient = ctx.createLinearGradient(x, topFaceY, x, topY);
+    topGradient.addColorStop(0, `rgba(255, 244, 216, ${0.82 - crack * 0.16})`);
+    topGradient.addColorStop(1, `rgba(255, 196, 122, ${0.92 - crack * 0.18})`);
+
+    ctx.save();
+    ctx.shadowBlur = 9;
+    ctx.shadowColor = `rgba(255, 196, 116, ${0.16 + (1 - crack) * 0.2})`;
+
+    ctx.fillStyle = sideGradient;
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2, topY);
+    ctx.lineTo(x + w / 2 + depthX, topFaceY);
+    ctx.lineTo(x + w / 2 + depthX, y + depthY);
+    ctx.lineTo(x + w / 2, y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = topGradient;
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2, topY);
+    ctx.lineTo(x + w / 2, topY);
+    ctx.lineTo(x + w / 2 + depthX, topFaceY);
+    ctx.lineTo(x - w / 2 + depthX, topFaceY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = frontGradient;
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, topY, w, h, 3);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = `rgba(255, 246, 224, ${0.15 + (1 - crack) * 0.28})`;
+    ctx.fillRect(x - w / 2 + 0.8, topY + 1, Math.max(1, w * 0.14), Math.max(2, h - 2));
+
+    if (crack > 0.08) {
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 250, 230, ${0.08 + crack * 0.12})`;
+      ctx.fillRect(x - w / 2, topY, w, Math.max(2, 2 + crack * 4));
+      ctx.restore();
+    }
+
+    if (local.crackPulse > 0.02) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 96, 56, ${0.18 + local.crackPulse * 0.42})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.18, topY + 10);
+      ctx.lineTo(x + w * 0.08, topY + h * 0.45);
+      ctx.lineTo(x - w * 0.08, topY + h - 8);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function spawnParticleBurst(prefecture, local, intensity = 1, style = 'normal') {
+    if (state.particles.length > 190) return;
+    const multiplier = style === 'shock' ? 1.8 : 1;
+    const count = Math.round((3 + prefecture.peakNorm * 6) * intensity * multiplier);
+    const baseX = prefecture.centroid.x;
+    const baseY = prefecture.centroid.y - Math.max(local.height, 6);
+    for (let i = 0; i < count; i += 1) {
+      const speed = (style === 'shock' ? 1.2 : 0.5) + Math.random() * (style === 'shock' ? 2.1 : 1.5) + prefecture.peakNorm * 0.8;
+      const angle = style === 'shock'
+        ? -2.3 + Math.random() * 1.1
+        : -1.9 + Math.random() * 0.8;
+      state.particles.push({
+        x: baseX + (Math.random() - 0.5) * prefecture.width * 0.9,
+        y: baseY + Math.random() * 6,
+        vx: Math.cos(angle) * speed * (style === 'shock' ? 1.1 : 0.7),
+        vy: Math.sin(angle) * speed - (style === 'shock' ? 1.3 : 0.8),
+        life: (style === 'shock' ? 18 : 14) + Math.random() * (style === 'shock' ? 18 : 12),
+        size: (style === 'shock' ? 1.2 : 0.8) + Math.random() * (1.6 + prefecture.peakNorm),
+        glow: (style === 'shock' ? 0.26 : 0.18) + Math.random() * 0.22,
+        hue: style === 'shock' ? 10 + Math.random() * 22 : 18 + Math.random() * 18
+      });
+    }
+  }
+
+  function updateParticles() {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    state.particles = state.particles.filter((particle) => particle.life > 0);
+    state.particles.forEach((particle) => {
+      particle.x += particle.vx;
+      particle.y += particle.vy;
+      particle.vy += 0.09;
+      particle.vx *= 0.985;
+      particle.life -= 1;
+
+      const alpha = particle.life / 34;
+      ctx.fillStyle = `hsla(${particle.hue}, 100%, 62%, ${alpha * 0.95})`;
+      ctx.shadowBlur = 10 * particle.glow;
+      ctx.shadowColor = `hsla(${particle.hue}, 100%, 62%, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawLabels(towerStates, timeline) {
+    if (timeline.growth < 0.25) return;
+    ctx.save();
+    ctx.font = 'bold 12px "Hiragino Sans", "Yu Gothic", sans-serif';
+    ctx.textAlign = 'left';
+    towerStates.slice(0, 5).forEach(({ prefecture, state: local }) => {
+      const x = prefecture.centroid.x + prefecture.width + prefecture.depth * 0.65 + 8;
+      const y = prefecture.centroid.y - Math.max(14, local.height);
+      ctx.fillStyle = 'rgba(6, 10, 16, 0.7)';
+      ctx.fillRect(x - 4, y - 14, prefecture.label.length * 13 + 26, 18);
+      ctx.fillStyle = '#ffd39a';
+      ctx.fillText(prefecture.label, x, y);
+    });
+    ctx.restore();
+  }
+
+  function updateUi(prefectures, towerStates, timeline) {
+    state.activeYear = timeline.toYear;
+    const activeEntry = towerStates
+      .filter((entry) => entry.state.stageProgress > 0.04 && entry.state.stageProgress < 0.96)
+      .sort((a, b) => Math.abs(a.state.stageProgress - 0.52) - Math.abs(b.state.stageProgress - 0.52))[0];
+    const frontEntry = activeEntry || towerStates
+      .slice()
+      .sort((a, b) => b.prefecture.yearValues[timeline.toYear] - a.prefecture.yearValues[timeline.toYear])[0];
+
+    ui.year.textContent = String(timeline.year);
+    ui.phase.textContent = timeline.phase;
+    ui.front.textContent = frontEntry ? frontEntry.prefecture.label : '東京';
+    ui.eventYear.textContent = String(timeline.toYear);
+    ui.eventLabel.textContent = timeline.eventLabel;
+    ui.eventText.textContent = timeline.eventText;
+    ui.storyStrong.textContent = timeline.strong;
+    ui.storyText.textContent = timeline.text;
+    ui.storyCaption.textContent = timeline.caption;
+    ui.rankingPeriod.textContent = timeline.toYear === 1990 ? '1990 baseline' : `1990 → ${timeline.toYear}`;
+    updateStepButtons();
+
+    state.rankingRows.forEach((row) => {
+      const entry = towerStates.find((item) => item.prefecture.id === row.prefecture.id);
+      const peakWidth = (row.prefecture.avg1990 / state.rankingRows[0].prefecture.avg1990) * 100;
+      const currentWidth = (entry.state.height / row.prefecture.peakHeight) * peakWidth;
+      row.fill.style.width = `${peakWidth}%`;
+      row.current.style.width = `${currentWidth}%`;
+      row.value.textContent = `${formatWan(row.prefecture.avg1990)}→${formatWan(row.prefecture.yearValues[timeline.toYear])}`;
+      row.row.classList.toggle('active', Boolean(frontEntry) && frontEntry.prefecture.id === row.prefecture.id);
+    });
+    if (timeline.loopFade > 0.4) {
+      ui.storyText.textContent = 'この実際の落差が、また1990年の高さへ戻っていく。';
+    }
+  }
+
+  function frame(now) {
+    if (now - state.lastRenderAt < FRAME_INTERVAL) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    state.lastRenderAt = now;
+
+    const time = (now - state.cycleOrigin) % CYCLE_MS;
+    if (state.mode === 'auto') {
+      if (time < state.lastCycleTime) {
+        resetCycle();
+      }
+      state.lastCycleTime = time;
+    }
+
+    const timeline = state.mode === 'manual'
+      ? getManualTimeline(state.manualYear || 1990)
+      : getTimeline(time);
+
+    drawBackground(time);
+
+    const towerStates = state.prefectures.map((prefecture) => {
+      const local = getTowerState(prefecture, timeline);
+      if (local.stageKey !== prefecture.lastStageKey) {
+        prefecture.lastStageKey = local.stageKey;
+        prefecture.lastStageProgress = 0;
+      }
+      if (local.shrinking && local.stageProgress > 0.035 && prefecture.lastStageProgress <= 0.035) {
+        const burstStyle = ['1990-1992', '1997-2008'].includes(timeline.stageKey) ? 'shock' : 'normal';
+        spawnParticleBurst(
+          prefecture,
+          local,
+          local.burstWeight,
+          burstStyle
+        );
+      }
+      if (local.shrinking && local.stageProgress > 0.08 && local.stageProgress < 0.98) {
+        const burstStyle = ['1990-1992', '1997-2008'].includes(timeline.stageKey) ? 'shock' : 'normal';
+        const particleRate = timeline.stageKey === '1990-1992'
+          ? 0.12 * prefecture.collapseBias
+          : timeline.stageKey === '1997-2008'
+            ? 0.075 * prefecture.collapseBias
+          : 0.05 * prefecture.collapseBias;
+        if (Math.random() < particleRate) {
+          spawnParticleBurst(
+            prefecture,
+            local,
+            local.burstWeight * (burstStyle === 'shock' ? 0.5 : 0.3),
+            burstStyle
+          );
+        }
+      }
+      prefecture.lastStageProgress = local.stageProgress;
+      return { prefecture, state: local };
+    });
+
+    towerStates
+      .slice()
+      .sort((a, b) => a.prefecture.centroid.y - b.prefecture.centroid.y)
+      .forEach((entry) => drawTower(entry.prefecture, entry.state));
+
+    drawShockwave(timeline);
+    drawCrackOverlay(timeline);
+    drawLabels(towerStates, timeline);
+    updateParticles();
+    drawScreenFlash(timeline);
+    updateUi(state.prefectures, towerStates, timeline);
+
+    requestAnimationFrame(frame);
+  }
+
+  async function init() {
+    try {
+      const [geojson, bubbleData] = await Promise.all([
+        fetch('data/japan-simple.geojson').then((response) => response.json()),
+        fetch('data/bubble-prefectures.json').then((response) => response.json())
+      ]);
+
+      state.prefectures = buildPrefectures(geojson, bubbleData);
+      state.prefectures.sort((a, b) => b.avg1990 - a.avg1990);
+      state.shockOrigin = state.prefectures.find((prefecture) => prefecture.name === '東京都')?.centroid || { x: WIDTH * 0.62, y: HEIGHT * 0.42 };
+      state.baseLayer = renderBaseLayer(state.prefectures);
+      buildRanking(state.prefectures);
+      buildStepButtons();
+      resetCycle();
+      loadingEl.style.display = 'none';
+      state.started = true;
+      requestAnimationFrame(frame);
+    } catch (error) {
+      console.error(error);
+      loadingEl.style.display = 'none';
+      errorEl.style.display = 'flex';
+    }
+  }
+
+  replayBtn.addEventListener('click', () => {
+    if (state.mode === 'manual') {
+      setAutoReplay();
+      return;
+    }
+    setAutoReplay();
+  });
+
+  init();
+}());
+</script>
+</body>
+</html>
